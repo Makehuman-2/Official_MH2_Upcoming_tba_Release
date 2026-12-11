@@ -458,7 +458,7 @@ class DownLoadImport(QVBoxLayout):
         if not (url.startswith("ftp:") or url.startswith("http:") or url.startswith("https:")):
             ErrorBox(self.parent, "URL must start with a known protocol [http, https, ftp]")
             return
-        filename = os.path.split(url)
+        filename = os.path.split(url)[1]
 
         if self.bckproc == None:
             tempdir = self.assets.tempDir()
