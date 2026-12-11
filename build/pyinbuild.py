@@ -21,9 +21,6 @@ class pyInstall():
         self.verbose= verbose
         self.keepsource= keepsource
         self.pyinstdir = None
-        self.addpyinstdirs = []
-        self.internalfiles = []
-        self.extraimport = []
         self.pyname = "python3" if pyname is None else pyname
         self.reponame = None
         self.name = None
@@ -93,13 +90,9 @@ class pyInstall():
         if self.verbose:
             print ("+ evaluate " + self.conf)
 
-        if "pyinstaller" not in json_object:
-            self.cleanexit(3, "Missing 'pyinstaller' in " + self.conf)
-
-        pyinst = json_object["pyinstaller"]
-        if "dir" not in pyinst:
-            self.cleanexit(3, "Missing 'pyinstaller / dir' in " + self.conf)
-        self.pyinstdir = os.path.join(self.tmp, pyinst["dir"])
+        if "pyinstdir" not in json_object:
+            self.cleanexit(3, "Missing 'pyinstdir' in " + self.conf)
+        self.pyinstdir = os.path.join(self.tmp, json_object["pyinstdir"])
 
         self.removeOldFolder()
         if "reponame" not in json_object:
@@ -111,17 +104,8 @@ class pyInstall():
         if "ignoredirs" in json_object:
             self.ignoredirs = json_object["ignoredirs"]
 
-        if "ignoredirs" in pyinst:
-            self.ignorepyinstdirs = pyinst["ignoredirs"]
-
-        if "adddirs" in pyinst:
-            self.addpyinstdirs = pyinst["adddirs"]
-
-        if "internalfiles" in pyinst:
-            self.internalfiles = pyinst["internalfiles"]
-
-        if "import" in pyinst:
-            self.extraimport = pyinst["import"]
+        if "ignorepyinstdirs" in json_object:
+            self.ignorepyinstdirs = json_object["ignorepyinstdirs"]
 
         if "ignorefiles" in json_object:
             self.ignorefiles = json_object["ignorefiles"]
@@ -170,36 +154,7 @@ class pyInstall():
                     if elem.endswith(".py"):
                         self.copyfile(os.path.join(root, elem), os.path.join(destdir, elem))
 
-    def copyAsSource(self):
-        fromdir = ".."
-
-        destdir = os.path.join(self.distdir, "_internal")
-        for fname in self.internalfiles:
-            self.copyfile(os.path.join(fromdir, fname), os.path.join(destdir, fname))
-
-        for folder in self.addpyinstdirs:
-            source = os.path.join(fromdir, folder)
-            dest = os.path.join(self.distdir, folder)
-            l = len(source)
-            self.mkdir(dest)
-            for root, dirs, files in os.walk(source, topdown=True):
-                if root.startswith(source):
-                    destdir = os.path.join(dest, root[l+1:])
-
-                for elem in dirs:
-                    dontcreate = False
-                    for pat in self.ignorepyinstdirs:
-                        if re.match(pat, elem):
-                            dontcreate = True
-
-                    if not dontcreate:
-                        if os.path.isdir(destdir):
-                            self.mkdir(os.path.join(destdir, elem))
-
-                if os.path.isdir(destdir):
-                    for elem in files:
-                        self.copyfile(os.path.join(root, elem), os.path.join(destdir, elem))
-
+             
     def copyRepo(self, additional):
         sourcedirs = []
         sourcedirs.append(os.path.join("..", "data"))
@@ -241,7 +196,7 @@ class pyInstall():
             if self.isWindows:
                 subprocess.call([self.pyname, "./compile_meshes.py", "-b", mesh, "-f", filename], cwd="..")
             else:
-                subprocess.call(["python3", "./compile_meshes.py", "-b", mesh, "-f", filename], cwd="..")
+                subprocess.call(["./compile_meshes.py", "-b", mesh, "-f", filename], cwd="..")
         except Exception as e:
             self.cleanexit (20, "compile_meshes " + mesh + " " + filename + " failed!")
 
@@ -286,7 +241,7 @@ class pyInstall():
             if self.isWindows:
                 subprocess.call([self.pyname, "./compile_targets.py", "-f", filename], cwd="..")
             else:
-                subprocess.call(["python3", "./compile_targets.py", "-f", filename], cwd="..")
+                subprocess.call(["./compile_targets.py", "-f", filename], cwd="..")
         except Exception as e:
             self.cleanexit (20, "compile_target " + filename + " failed!")
 
@@ -319,24 +274,11 @@ class pyInstall():
                     os.rmdir(path)
 
     def pyinstCall(self, newname):
-
-        extraimport = []
-        for elem in self.extraimport:
-            extraimport.extend(["--hidden-import", elem])
-
         if self.isWindows:
-            # onedir is default anyway, dist is cleared
-            pars = [self.pyname, "-m", "PyInstaller", "--onedir", "--noconsole"]
-            if len(extraimport) > 0:
-                pars.extend(extraimport)
-            pars.append("makehuman.py")
+            pars = [self.pyname, "-m", "PyInstaller", "--noconsole", "makehuman.py"]
             oldname = os.path.join(self.distdir, "makehuman.exe")
         else:
-            # noconsole non existent
-            pars = ["pyinstaller", "--onedir"]
-            if len(extraimport) > 0:
-                pars.extend(extraimport)
-            pars.append("makehuman.py")
+            pars = ["pyinstaller", "makehuman.py"]
             oldname = os.path.join(self.distdir, "makehuman")
 
         if self.verbose:
@@ -372,7 +314,6 @@ if __name__ == '__main__':
     wb.evaluateCfg()
     wb.copyProg()
     wb.pyinstCall(args.name)
-    wb.copyAsSource()
     wb.copyRepo(args.data)
     wb.compileTargets()
     wb.removeASCIITargets()
