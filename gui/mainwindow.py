@@ -8,11 +8,12 @@
     * MHMainWindow
 """
 from PySide6.QtWidgets import (
-    QAbstractItemView, QDialogButtonBox, QFrame, QGroupBox, QHBoxLayout,
-    QLabel, QListWidget, QMainWindow, QMdiArea, QMdiSubWindow,
-    QMessageBox, QScrollArea, QSizePolicy, QSplitter,
+    QAbstractItemView, QDialogButtonBox, QDockWidget, QFrame, QGroupBox,
+    QHBoxLayout, QLabel, QListWidget, QMainWindow, QMdiArea, QMdiSubWindow,
+    QMessageBox, QScrollArea, QSizePolicy, QSplitter, QTabWidget,
     QVBoxLayout, QWidget
 )
+
 
 
 from PySide6.QtGui import QIcon, QCloseEvent, QAction, QDesktopServices, QStandardItemModel
@@ -341,6 +342,17 @@ class MHMainWindow(QMainWindow):
     def debug(self, text):
         self.env.logLine(2, "MainWindow: " + text)
 
+    def addDockWidget(self, area, dockwidget, orientation=Qt.Vertical):
+        existing = [
+            d for d in self.findChildren(QDockWidget)
+            if d is not dockwidget and self.dockWidgetArea(d) == area
+        ]
+        super().addDockWidget(area, dockwidget, orientation)
+        self.setTabPosition(area, QTabWidget.North)
+        if existing:
+            self.tabifyDockWidget(existing[-1], dockwidget)
+            dockwidget.raise_()
+
     def addActCallBack(self, menu, title, callback):
         entry = menu.addAction(title)
         entry.triggered.connect(callback)
@@ -521,7 +533,7 @@ class MHMainWindow(QMainWindow):
 
         self.LeftBox = QVBoxLayout()
         self.leftColumn = MHGroupBox("Base")
-        self.leftColumn.setMinimumWidth(300)
+        self.leftColumn.setMinimumWidth(220)
         self.drawLeftPanel()
 
         v2Layout.addWidget(rowgroup1, 0)
@@ -545,7 +557,7 @@ class MHMainWindow(QMainWindow):
         vis = self.drawRightPanel()
         self.visRightColumn.setVisible(vis)
         self.rightColumn = MHGroupBox("Default")
-        self.rightColumn.setMinimumWidth(400)
+        self.rightColumn.setMinimumWidth(240)
         self.visRightColumn.setLayout(self.rightColumn.MHLayout(self.ToolBox))
 
         # 2. Add the three columns to the Splitter
@@ -570,6 +582,9 @@ class MHMainWindow(QMainWindow):
 
         # Set initial widths after UI initializes to avoid layout break
         QTimer.singleShot(0, self.setInitialSplitterSizes)
+
+        self.setDockNestingEnabled(True)
+        self.setMinimumSize(800, 600)
 
         self.setCentralWidget(self.central_widget)
 
