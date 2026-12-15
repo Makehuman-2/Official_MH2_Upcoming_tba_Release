@@ -1,5 +1,7 @@
 # Official-MH2-Plugins-Release
 
+[Caring&SharingMH2_Exe Version](https://github.com/Makehuman-2/Official_MH2_Upcoming_tba_Release/releases/download/beta/MakeHuman_Setup.exe) |
+[Caring&SharingMH2_Steam Version](https://github.com/Makehuman-2/Official_MH2_Upcoming_tba_Release/releases/download/beta/windows_steam.zip)
 
 The new plugin panel release for Makehuman 2. The Makehuman 2 code-base of the dual purpose plugin/community-extension patch & prop panel 2026 October tentative scheduled release.
 
